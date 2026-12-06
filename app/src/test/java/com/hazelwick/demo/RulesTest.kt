@@ -217,4 +217,52 @@ class RulesTest {
         assertEquals("You need a full card to redeem.", Errors.messageFor("NOT_ENOUGH_STAMPS"))
         assertEquals("That code has already been used.", Errors.messageFor("ALREADY_REDEEMED"))
     }
+
+    // ---- LazyColumn keys (crash "Key cod_146 was already used") ----
+
+    @Test fun rewardsListKeysAreUniqueAcrossCodesAndHistory() {
+        val members = data.members.map { it.id }
+        assertTrue(members.isNotEmpty())
+        var sharedIds = 0
+        members.forEach { m ->
+            val codes = data.codes.filter { it.memberId == m }
+            val history = Rules.activity(data, m, 100)
+            sharedIds += codes.count { c -> history.any { it.id == c.id } }
+            val keys = codes.map { com.hazelwick.demo.ui.screens.codeKey(it.id) } +
+                history.map { com.hazelwick.demo.ui.screens.historyKey(it.id) }
+            assertEquals("duplicate keys for $m", keys.size, keys.toSet().size)
+        }
+        assertTrue("seed must exercise the id overlap that caused the crash", sharedIds > 0)
+    }
+
+    // ---- one clock, one zone (happy hour showed an end time before the device clock but was Active) ----
+
+    @Test fun specialStatusAndDisplayShareClockAndZone() {
+        val chicago = java.time.ZoneId.of("America/Chicago")
+        val s = data.specials.first { it.title == "Cookie happy hour" }
+        val end = s.endsAt!!
+        // Status flips exactly at the instant the label names, whatever zone the device is in.
+        assertEquals(SpecialStatus.Active, Rules.specialStatus(s, end.minusSeconds(1)))
+        assertEquals(SpecialStatus.Ended, Rules.specialStatus(s, end))
+        val z = end.atZone(chicago)
+        val label = Rules.endsText(s, withZone = true)
+        assertTrue(label, label.endsWith(" " + Rules.zoneLabel(z)))
+        assertEquals("CST", Rules.zoneLabel(z))
+        // Same instant read in two device zones gives the same shop-time label.
+        assertEquals(Rules.endsText(s, chicago), Rules.endsText(s, java.time.ZoneId.of("America/Chicago")))
+        // The label zone is the shop zone, independent of the JVM default zone.
+        val saved = java.util.TimeZone.getDefault()
+        try {
+            java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("Asia/Manila"))
+            assertEquals(label, Rules.endsText(s, withZone = true))
+        } finally { java.util.TimeZone.setDefault(saved) }
+    }
+
+    @Test fun rebaseKeepsHappyHourActiveAtAnyLaunchTime() {
+        val now = ANCHOR.plus(Duration.ofHours(7).plusMinutes(30))
+        val d = Rules.rebase(seed, now)
+        val s = d.specials.first { it.title == "Cookie happy hour" }
+        assertEquals(SpecialStatus.Active, Rules.specialStatus(s, now))
+        assertEquals(Duration.between(ANCHOR, seed.specials.first { it.id == s.id }.endsAt!!), Duration.between(now, s.endsAt!!))
+    }
 }

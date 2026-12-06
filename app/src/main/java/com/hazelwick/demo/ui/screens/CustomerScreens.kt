@@ -2,6 +2,7 @@ package com.hazelwick.demo.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -160,6 +161,10 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier) {
 
 // ---------------------------------------------------------------- M4 Rewards
 
+/** LazyColumn keys must be unique across the whole list; codes and history can share ids (cod_146), so namespace them. */
+fun codeKey(id: String): String = "code-$id"
+fun historyKey(id: String): String = "hist-$id"
+
 @Composable
 fun RewardsScreen(
     state: RewardsUiState,
@@ -181,7 +186,7 @@ fun RewardsScreen(
                 }
             }
             item {
-                Row(Modifier.padding(horizontal = 20.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(Modifier.padding(horizontal = 20.dp).fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     StatTile("Stamps now", "${state.balance.currentStamps}", Modifier.weight(1f))
                     StatTile("Total earned", "${state.balance.totalEarned}", Modifier.weight(1f))
                     StatTile("Rewards available", "${state.balance.rewardsAvailable}", Modifier.weight(1f), highlight = state.balance.rewardsAvailable > 0)
@@ -198,7 +203,7 @@ fun RewardsScreen(
             item { SectionTitle("Your codes", Modifier.padding(top = 16.dp)) }
             if (state.codes.isEmpty()) {
                 item { Text("Codes you claim will live here.", style = MaterialTheme.typography.bodyLarge, color = Brand.InkMuted, modifier = Modifier.padding(horizontal = 20.dp)) }
-            } else items(state.codes, key = { it.id }) { c ->
+            } else items(state.codes, key = { codeKey(it.id) }) { c ->
                 Row(
                     Modifier.padding(horizontal = 20.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Brand.Surface)
                         .padding(start = 16.dp, top = 8.dp, bottom = 8.dp, end = 8.dp),
@@ -218,7 +223,7 @@ fun RewardsScreen(
             item { SectionTitle("History", Modifier.padding(top = 16.dp)) }
             if (state.history.isEmpty()) {
                 item { Text("No activity yet.", style = MaterialTheme.typography.bodyLarge, color = Brand.InkMuted, modifier = Modifier.padding(horizontal = 20.dp)) }
-            } else items(state.history, key = { it.id }) { a ->
+            } else items(state.history, key = { historyKey(it.id) }) { a ->
                 Column(Modifier.padding(horizontal = 20.dp)) {
                     ActivityRow(a, state.now)
                     HorizontalDivider(color = Brand.Line.copy(alpha = 0.7f))

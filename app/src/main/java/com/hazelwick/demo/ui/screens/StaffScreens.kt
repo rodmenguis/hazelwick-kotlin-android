@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -46,6 +47,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -148,8 +150,8 @@ fun TillScreen(
                     Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text(m.member.fullName, style = MaterialTheme.typography.titleLarge)
                         Text(Rules.formatMemberCode(m.member.memberCode), style = CodeStyle, color = Brand.Primary)
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            StatTile("Stamps", "${m.balance.currentStamps} of ${m.stampsPerCard}", Modifier.weight(1.3f))
+                        Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            StatTile("Stamps", "${m.balance.currentStamps} of ${m.stampsPerCard}", Modifier.weight(1f))
                             StatTile("Rewards available", "${m.balance.rewardsAvailable}", Modifier.weight(1f), highlight = m.balance.rewardsAvailable > 0)
                             StatTile("To next treat", "${m.toNextTreat}", Modifier.weight(1f))
                         }
@@ -290,18 +292,18 @@ fun OwnerScreen(
 private fun NumbersGrid(n: OwnerNumbers) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         StatTile("Members", "${n.members}", Modifier.fillMaxWidth(), hero = true, highlight = true)
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             StatTile("New this week", "${n.newThisWeek}", Modifier.weight(1f))
             StatTile("Active in 30 days", "${n.active30d}", Modifier.weight(1f))
         }
         Eyebrow("Stamps", Modifier.padding(top = 8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             StatTile("Today", "${n.stampsToday}", Modifier.weight(1f))
             StatTile("Last 7 days", "${n.stamps7d}", Modifier.weight(1f))
             StatTile("Last 30 days", "${n.stamps30d}", Modifier.weight(1f))
         }
         Eyebrow("Redeemed", Modifier.padding(top = 8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             StatTile("Rewards", "${n.rewardsRedeemed}", Modifier.weight(1f))
             StatTile("Birthday treats", "${n.birthdaysRedeemed}", Modifier.weight(1f))
             StatTile("Specials", "${n.specialsRedeemed}", Modifier.weight(1f))
@@ -323,20 +325,24 @@ private fun OwnerTabBar() {
         Text(
             "Skipped in demo: Staff, Specials, Rewards, Activity, Customers",
             style = MaterialTheme.typography.bodySmall, color = Brand.InkMuted,
-            modifier = Modifier.padding(start = 16.dp, top = 8.dp),
+            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp),
         )
-        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
             tabs.forEach { t ->
                 Column(
-                    Modifier.clip(RoundedCornerShape(12.dp))
+                    Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
                         .background(if (t.enabled) Brand.AccentSoft else Brand.Surface)
                         .alpha(if (t.enabled) 1f else 0.45f)
-                        .padding(horizontal = 14.dp, vertical = 8.dp)
+                        .padding(horizontal = 2.dp, vertical = 8.dp)
                         .semantics { contentDescription = if (t.enabled) t.label else "${t.label}, skipped in demo" },
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Icon(if (t.enabled) t.icon else Icons.Rounded.Lock, null, tint = if (t.enabled) Brand.Primary else Brand.InkMuted, modifier = Modifier.size(22.dp))
-                    Text(t.label, style = MaterialTheme.typography.labelMedium, color = if (t.enabled) Brand.Primary else Brand.InkMuted)
+                    Text(
+                        t.label, style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                        color = if (t.enabled) Brand.Primary else Brand.InkMuted,
+                        maxLines = 1, softWrap = false, textAlign = TextAlign.Center,
+                    )
                 }
             }
         }

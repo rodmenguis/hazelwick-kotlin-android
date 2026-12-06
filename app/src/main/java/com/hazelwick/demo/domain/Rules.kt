@@ -16,6 +16,7 @@ import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.time.temporal.ChronoUnit
 import java.util.Locale
@@ -230,17 +231,20 @@ object Rules {
     }
 
     /** "Ends Tue, 8:00 PM" or "While it lasts". */
-    fun endsText(s: Special, zone: ZoneId = SHOP_ZONE): String {
+    fun endsText(s: Special, zone: ZoneId = SHOP_ZONE, withZone: Boolean = false): String {
         val end = s.endsAt ?: return "While it lasts"
         val z = end.atZone(zone)
-        return "Ends ${weekday(z.dayOfWeek)}, ${clock(z)}"
+        return "Ends ${weekday(z.dayOfWeek)}, ${clock(z)}" + if (withZone) " ${zoneLabel(z)}" else ""
     }
 
-    fun availabilityText(s: Special, zone: ZoneId = SHOP_ZONE): String {
+    /** Short zone name (CST/CDT) so shop-time labels cannot be mistaken for the device clock. */
+    fun zoneLabel(z: ZonedDateTime): String = DateTimeFormatter.ofPattern("zzz", Locale.US).format(z)
+
+    fun availabilityText(s: Special, zone: ZoneId = SHOP_ZONE, withZone: Boolean = false): String {
         if (s.startsAt == null && s.endsAt == null) return "While it lasts"
         fun fmt(i: Instant): String {
             val z = i.atZone(zone)
-            return "${weekday(z.dayOfWeek)} ${dayMonth(z)}, ${clock(z)}"
+            return "${weekday(z.dayOfWeek)} ${dayMonth(z)}, ${clock(z)}" + if (withZone) " ${zoneLabel(z)}" else ""
         }
         val parts = listOfNotNull(s.startsAt?.let { "Starts ${fmt(it)}" }, s.endsAt?.let { "Ends ${fmt(it)}" })
         return parts.joinToString(". ")

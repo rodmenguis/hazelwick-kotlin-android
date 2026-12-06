@@ -195,7 +195,8 @@ fun SignInScreen(
                 Spacer(Modifier.height(16.dp))
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Brand.Primary) }
             }
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(48.dp))
+            Spacer(Modifier.navigationBarsPadding())
         }
     }
 }
@@ -266,7 +267,7 @@ fun SpecialDetailScreen(
                     Column {
                         Eyebrow("When")
                         Spacer(Modifier.height(4.dp))
-                        Text(Rules.availabilityText(s), style = MaterialTheme.typography.bodyLarge, color = Brand.InkMuted)
+                        Text(Rules.availabilityText(s, withZone = true).replace(" PM", " PM").replace(" AM", " AM"), style = MaterialTheme.typography.bodyLarge, color = Brand.InkMuted)
                     }
                     state.notice?.let { NoticeBanner(it) }
                     when {

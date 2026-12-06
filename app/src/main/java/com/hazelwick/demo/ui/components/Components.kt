@@ -13,6 +13,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -162,10 +168,11 @@ fun Pill(text: String, bg: Color, fg: Color, modifier: Modifier = Modifier) {
 fun StatTile(label: String, value: String, modifier: Modifier = Modifier, highlight: Boolean = false, hero: Boolean = false) {
     val bg = if (highlight) Brand.AccentSoft else Brand.SurfaceAlt
     Column(
-        modifier.clip(RoundedCornerShape(16.dp)).background(bg)
+        modifier.fillMaxHeight().clip(RoundedCornerShape(16.dp)).background(bg)
             .border(1.dp, if (highlight) Brand.Accent else Brand.Line, RoundedCornerShape(16.dp))
-            .padding(16.dp)
+            .padding(horizontal = 14.dp, vertical = 16.dp)
             .semantics(mergeDescendants = true) { contentDescription = "$label: $value" },
+        verticalArrangement = Arrangement.SpaceBetween,
     ) {
         Text(
             value,
@@ -173,7 +180,7 @@ fun StatTile(label: String, value: String, modifier: Modifier = Modifier, highli
             color = if (highlight) Brand.Primary else Brand.Ink,
         )
         Spacer(Modifier.height(2.dp))
-        Text(label, style = MaterialTheme.typography.bodySmall, color = Brand.InkMuted)
+        Text(label, style = MaterialTheme.typography.bodySmall, color = Brand.InkMuted, maxLines = 2, minLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -292,7 +299,7 @@ fun SpecialTile(
                 Pill("Special", Brand.AccentSoft, Brand.Primary)
                 Text(special.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(special.description, style = MaterialTheme.typography.bodySmall, color = Brand.InkMuted, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.heightIn(min = 36.dp))
-                Text(Rules.endsText(special), style = MaterialTheme.typography.labelMedium, color = Brand.InkMuted)
+                Text(Rules.endsText(special, withZone = true).replace(" PM", " PM").replace(" AM", " AM"), style = MaterialTheme.typography.labelMedium, color = Brand.InkMuted)
                 Spacer(Modifier.height(4.dp))
                 if (claimed) SecondaryButton("View code", onClaim) else PrimaryButton("Claim", onClaim)
             }
@@ -360,12 +367,22 @@ fun QrCode(content: String, modifier: Modifier = Modifier) {
             mapOf(EncodeHintType.MARGIN to 0, EncodeHintType.ERROR_CORRECTION to ErrorCorrectionLevel.M),
         )
     }
+    val inkArgb = Brand.Ink.toArgb()
+    val bitmap = remember(content) {
+        val w = matrix.width
+        val px = IntArray(w * matrix.height) { i -> if (matrix[i % w, i / w]) inkArgb else android.graphics.Color.WHITE }
+        android.graphics.Bitmap.createBitmap(px, w, matrix.height, android.graphics.Bitmap.Config.ARGB_8888).asImageBitmap()
+    }
     Canvas(modifier.clip(RoundedCornerShape(12.dp)).background(Color.White).border(1.dp, Brand.Line, RoundedCornerShape(12.dp)).padding(10.dp)
         .semantics { contentDescription = "QR code for $content" }) {
-        val cell = size.minDimension / matrix.width
-        for (y in 0 until matrix.height) for (x in 0 until matrix.width) {
-            if (matrix[x, y]) drawRect(Brand.Ink, Offset(x * cell, y * cell), Size(cell + 0.5f, cell + 0.5f))
-        }
+        // One bitmap, integer module size, nearest-neighbour: no seams between modules.
+        val module = maxOf(1, (size.minDimension / bitmap.width).toInt())
+        val side = module * bitmap.width
+        val origin = IntOffset(((size.width - side) / 2).toInt(), ((size.height - side) / 2).toInt())
+        drawImage(
+            bitmap, srcOffset = IntOffset.Zero, srcSize = IntSize(bitmap.width, bitmap.height),
+            dstOffset = origin, dstSize = IntSize(side, side), filterQuality = FilterQuality.None,
+        )
     }
 }
 
