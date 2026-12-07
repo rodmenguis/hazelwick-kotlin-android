@@ -174,10 +174,16 @@ fun StatTile(label: String, value: String, modifier: Modifier = Modifier, highli
             .semantics(mergeDescendants = true) { contentDescription = "$label: $value" },
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
+        val baseStyle = if (hero) MaterialTheme.typography.displayLarge.copy(fontSize = 48.sp) else MaterialTheme.typography.titleLarge
+        // Keep the value on one line: shrink the font step by step until it fits the tile width.
+        var shrink by remember(value) { mutableStateOf(1f) }
         Text(
             value,
-            style = if (hero) MaterialTheme.typography.displayLarge.copy(fontSize = 48.sp) else MaterialTheme.typography.titleLarge,
+            style = baseStyle.copy(fontSize = baseStyle.fontSize * shrink, lineHeight = baseStyle.lineHeight * shrink),
             color = if (highlight) Brand.Primary else Brand.Ink,
+            maxLines = 1,
+            softWrap = false,
+            onTextLayout = { if (it.didOverflowWidth && shrink > 0.5f) shrink *= 0.92f },
         )
         Spacer(Modifier.height(2.dp))
         Text(label, style = MaterialTheme.typography.bodySmall, color = Brand.InkMuted, maxLines = 2, minLines = 2, overflow = TextOverflow.Ellipsis)
